@@ -1,0 +1,172 @@
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="pc-wordmark" viewBox="0 0 191.6 22"><g fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="butt"><path transform="translate(0.0 0)" d="M1.7 20.3V1.7H9.2A5.05 5.05 0 0 1 9.2 11.8H1.7"/><path transform="translate(21.2 0)" d="M1.7 20.3V1.7H9.2A5.05 5.05 0 0 1 9.2 11.8H1.7M7.2 11.8L13.4 20.3"/><circle cx="53.4" cy="11" r="9.3"/><path transform="translate(69.6 0)" d="M1.7 20.3V1.7H12.3M1.7 11H10.6"/><path transform="translate(88.8 0)" d="M1.7 1.7H12.3M1.7 11H12.3M1.7 20.3H12.3"/><path transform="translate(108.0 0)" d="M13 4.6C11.8 2.9 9.9 1.7 7.6 1.7C4.4 1.7 2.1 3.5 2.1 6C2.1 8.5 4.1 9.6 7.8 10.5C11.6 11.4 13.4 12.6 13.4 15.2C13.4 18.1 10.8 20.3 7.6 20.3C5 20.3 2.8 19 1.7 16.6"/><path transform="translate(128.2 0)" d="M13 4.6C11.8 2.9 9.9 1.7 7.6 1.7C4.4 1.7 2.1 3.5 2.1 6C2.1 8.5 4.1 9.6 7.8 10.5C11.6 11.4 13.4 12.6 13.4 15.2C13.4 18.1 10.8 20.3 7.6 20.3C5 20.3 2.8 19 1.7 16.6"/><circle cx="159.4" cy="11" r="9.3"/><path transform="translate(175.6 0)" d="M1.7 20.3V1.7H9.2A5.05 5.05 0 0 1 9.2 11.8H1.7M7.2 11.8L13.4 20.3"/></g></symbol></defs></svg>
+<img class="fallback" data-poster="hero" alt="">
+<canvas id="gl" aria-hidden="true"></canvas>
+<header class="nav" id="nav">
+  <button class="nav__logo" type="button" data-scroll="#hero" aria-label="Professor, back to top"><svg viewBox="0 0 191.6 22" aria-hidden="true"><use href="#pc-wordmark"/></svg></button>
+  <nav class="nav__links" aria-label="Main"><a href="#about">About</a><a href="#shop">Shop</a><a href="#blogs">Blogs</a><a href="#proof">Proof</a></nav>
+  <button class="nav__cart" type="button" data-cart>Cart <span class="count" data-count>0</span></button>
+</header>
+
+<main id="main">
+<section class="hero" id="hero" aria-label="Professor UVC Sanitizer">
+  <div class="hero__ui">
+    <div class="bar gutter">
+      <svg class="bar__logo" viewBox="0 0 191.6 22" role="img" aria-label="Professor"><use href="#pc-wordmark"/></svg>
+      <div class="bar__right"><button class="ghost" id="soundBtn" type="button" aria-pressed="false">Sound off</button><button class="ghost" id="skipBtn" type="button">Skip intro</button></div>
+    </div>
+    <nav aria-label="Sections"><a class="tag" href="#about" data-name="about" data-i="0">About</a><a class="tag" href="#shop" data-name="shop" data-i="1">Shop</a><a class="tag" href="#blogs" data-name="blogs" data-i="2">Blogs</a><a class="tag" href="#proof" data-name="proof" data-i="3">Proof</a><a class="tag" href="#cart" data-name="cart" data-i="4">Cart</a></nav>
+    <button class="ringkey" id="ringBtn" type="button" aria-label="Run a UVC demo cycle"></button>
+    <div class="hc">
+      <h1><span><i>Clean between&nbsp;</i></span><span><i><em>every use.</em></i></span></h1>
+      <p class="fade">The Professor UVC toothbrush sanitizer. On the wall, for five brushes.</p>
+      <div class="hc__btns fade"><button class="btn" type="button" data-buy data-magnet>Buy now</button><button class="btn btn--line" type="button" data-scroll="#cycle">Watch a cycle</button></div>
+    </div>
+    <div class="hud" id="hud" aria-hidden="true"><b id="pct">0</b><span>Waking the ring</span><i></i></div>
+    <div class="foot gutter fade">
+      <p class="foot__side"><button class="ghost" id="replayBtn" type="button">Replay intro</button></p>
+      <button class="cue" type="button" data-scroll="#cycle">Scroll<i></i></button>
+      <p class="foot__side"><span class="when-hover">Pick a brush to open a page. Click the ring to clean.</span><span class="when-touch">Tap a brush or the ring.</span><span class="when-uvc">UVC cycle running</span></p>
+    </div>
+  </div>
+</section>
+
+<section class="cycle" id="cycle" aria-labelledby="cycleTitle">
+  <div class="pin">
+    <div class="cycle__copy">
+      <h2 class="h" id="cycleTitle">One cycle, start to <em>finish.</em></h2>
+      <ol class="steps">
+        <li class="step is-on"><h3>Lift the cover</h3><div><p>It swings up from a hinge along the top and opens the chamber.</p></div></li>
+        <li class="step"><h3>Hang five brushes</h3><div><p>Each goes in head first, so the bristles sit inside and the handle stays in reach.</p></div></li>
+        <li class="step"><h3>Close it and clean</h3><div><p>The cover comes down and the UVC cycle runs inside. It is drawn as glass here so you can watch.</p></div></li>
+        <li class="step"><h3>Take yours</h3><div><p>Lift your brush out. Hang it back afterwards and it joins the next cycle.</p></div></li>
+      </ol>
+    </div>
+    <div class="meter" id="meter" aria-hidden="true"><b id="meterVal">0%</b><span>UVC light can't be seen by eye, so it is drawn in violet.</span></div>
+  </div>
+</section>
+
+<section class="explode" id="explode" aria-labelledby="exTitle">
+  <div class="pin">
+    <div class="explode__head"><h2 class="h" id="exTitle">What's inside, <em>layer by layer.</em></h2></div>
+    <div class="callout" data-a="cover"><span>Frosted front cover</span></div>
+    <div class="callout" data-a="pods"><span>Brush sleeves</span></div>
+    <div class="callout down" data-a="chamber"><span>Light chamber</span></div>
+    <div class="callout down" data-a="module"><span>Control module and ring</span></div>
+    <div class="callout down" data-a="tray"><span>Back tray with wall light</span></div>
+  </div>
+</section>
+
+<div class="light" id="light">
+  <section class="wrap gutter proofs" style="padding-top:clamp(88px,13vw,180px)" aria-labelledby="proofTitle">
+    <div>
+      <p class="kicker">Proof</p>
+      <h2 class="h" id="proofTitle" data-light data-em="paper">Tested, with the paper to show.</h2>
+      <svg class="seal" viewBox="0 0 120 120" aria-hidden="true"><circle class="seal__t" cx="60" cy="60" r="46"/><circle class="seal__f" cx="60" cy="60" r="46" pathLength="1"/><circle class="seal__c" cx="60" cy="60" r="33"/></svg>
+    </div>
+    <div>
+      <ul class="docs">
+        <li><i>01</i><strong>Eurofins test report</strong><span data-doc="eurofinsPdf">PDF coming soon</span></li>
+        <li><i>02</i><strong>CE certificate</strong><span data-doc="cePdf">PDF coming soon</span></li>
+      </ul>
+      <p class="more"><a class="btn btn--inkline" href="#proof">Open the proof page</a></p>
+    </div>
+  </section>
+  <section class="wrap gutter specs" aria-label="Specifications">
+    <dl><div><dt>Capacity</dt><dd><b data-tick="5">5</b> brushes</dd></div><div><dt>Light</dt><dd>UVC chamber and status ring</dd></div><div><dt>Power</dt><dd><b data-tick="4000">4,000</b> mAh rechargeable</dd></div><div><dt>Mounting</dt><dd>On the wall</dd></div></dl>
+  </section>
+</div>
+
+<section class="buy gutter" id="buy" aria-labelledby="buyTitle">
+  <div class="buy__drag" id="drag"><span>Drag to turn it</span></div>
+  <div class="buy__card">
+    <h2 class="h" id="buyTitle">Professor UVC Sanitizer</h2>
+    <p class="lede">Toothbrush sanitizer and sterilizer holder.</p>
+    <ul class="facts"><li><span>Capacity</span><span>Five brushes</span></li><li><span>Power</span><span>4000 mAh, rechargeable</span></li><li><span>Mounting</span><span>Wall mounted</span></li></ul>
+    <p class="price" data-price></p>
+    <div class="buyrow">
+      <div class="qty"><button type="button" data-pick="-1" aria-label="One fewer">&minus;</button><output id="pickQty" aria-live="polite">1</output><button type="button" data-pick="1" aria-label="One more">+</button></div>
+      <button class="btn" type="button" id="addBtn" data-magnet>Add to cart</button>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="end gutter" id="end">
+  <div class="end__grid">
+    <div><h3>Professor Cure Pvt. Ltd.</h3><p>Hygiene hardware for the bathroom.</p></div>
+    <nav aria-label="Footer"><a href="#about">About</a><a href="#shop">Shop</a><a href="#blogs">Blogs</a><a href="#proof">Proof</a></nav>
+    <div><h3>Registered office</h3><p data-co="address"></p></div>
+    <div><h3>CIN and GSTIN</h3><p data-co="ids"></p></div>
+    <div><h3>Grievance officer and support</h3><p data-co="support"></p></div>
+  </div>
+  <div class="mega" id="mega" aria-hidden="true">
+    <svg class="dim" viewBox="0 0 191.6 22"><use href="#pc-wordmark"/></svg>
+    <svg class="lit" viewBox="0 0 191.6 22"><use href="#pc-wordmark"/></svg>
+  </div>
+  <div class="end__legal"><span>&copy; 2026 Professor Cure Pvt. Ltd.</span><button class="ghost" type="button" data-scroll="#hero">Back to top</button></div>
+</footer>
+
+<div class="flood-wrap" aria-hidden="true"><div class="flood" id="flood"></div></div>
+
+<div class="panel" id="panel" role="dialog" aria-modal="true" aria-label="Section" aria-hidden="true" data-lenis-prevent>
+  <div class="panel__top gutter">
+    <svg class="panel__logo" viewBox="0 0 191.6 22" role="img" aria-label="Professor"><use href="#pc-wordmark"/></svg>
+    <nav class="panel__nav" aria-label="Pages"><a href="#about" data-p="about">About</a><a href="#shop" data-p="shop">Shop</a><a href="#blogs" data-p="blogs">Blogs</a><a href="#proof" data-p="proof">Proof</a></nav>
+    <button class="back" type="button" id="backBtn"><svg viewBox="0 0 26 10" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M26 5H1M5 1L1 5l4 4"/></svg>Back</button>
+  </div>
+  <section class="sec gutter" data-route="about" hidden>
+    <h2 tabindex="-1">A wall-mounted UVC holder for <em>five brushes.</em></h2>
+    <figure class="stagecard"><img data-poster="hero" alt="The Professor UVC sanitizer on a tiled wall with five brushes"><figcaption>Five slots. UVC chamber. Status ring.</figcaption></figure>
+    <div class="cols">
+      <div><p class="lede">Professor Cure designs hygiene hardware for the bathroom. The Professor UVC Toothbrush Sanitizer and Sterilizer Holder keeps five brushes on the wall, closes over them, and runs a UVC cycle between uses.</p>
+        <div class="actions"><button class="btn btn--ink" type="button" data-buy>Buy now</button><a class="btn btn--inkline" href="#proof">See the proof</a></div></div>
+      <dl class="spec">
+        <div><dt>Capacity</dt><dd>5 brush slots</dd></div>
+        <div><dt>Light</dt><dd>UVC chamber, with a status ring</dd></div>
+        <div><dt>Power</dt><dd>4000 mAh, rechargeable</dd></div>
+        <div><dt>Mounting</dt><dd>Wall mounted</dd></div>
+        <div><dt>Testing</dt><dd>Eurofins tested. CE approved.</dd></div>
+      </dl>
+    </div>
+  </section>
+  <section class="sec gutter" data-route="shop" hidden>
+    <h2 tabindex="-1">Shop.</h2>
+    <article class="card">
+      <div class="card__vis"><img data-poster="card" alt="Professor UVC sanitizer with five brushes"></div>
+      <div><h3>Professor UVC Toothbrush Sanitizer and Sterilizer Holder</h3><p>Five slots, wall mounted, 4000 mAh rechargeable.</p><p class="price" data-price></p><button class="btn btn--ink" type="button" data-buy>Buy now</button></div>
+    </article>
+    <p class="soon">More from Professor is on the way.</p>
+  </section>
+  <section class="sec gutter" data-route="blogs" hidden>
+    <h2 tabindex="-1">Notes on <em>clean habits.</em></h2>
+    <!-- Before publishing each article: add a named reviewer and cited sources. -->
+    <ul class="posts">
+      <li><h3>What UVC light does, and what it does not</h3><span>Coming soon</span></li>
+      <li><h3>Humidity, bathrooms and the brush you leave out</h3><span>Coming soon</span></li>
+      <li><h3>Dust, indoor air and everyday hygiene</h3><span>Coming soon</span></li>
+    </ul>
+  </section>
+  <section class="sec gutter" data-route="proof" hidden>
+    <h2 tabindex="-1">Every claim, with its <em>paper.</em></h2>
+    <ul class="docs">
+      <li><i>01</i><strong>Eurofins test report</strong><span data-doc="eurofinsPdf">PDF coming soon</span></li>
+      <li><i>02</i><strong>CE certificate</strong><span data-doc="cePdf">PDF coming soon</span></li>
+    </ul>
+  </section>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="cartTitle" data-lenis-prevent>
+  <header><h2 id="cartTitle">Your cart</h2><button class="close" type="button" id="closeCart" aria-label="Close cart">&times;</button></header>
+  <div class="empty" id="cartEmpty"><p>Your cart is empty.</p><button class="btn btn--ink" type="button" id="emptyAdd">Add the sanitizer</button></div>
+  <div class="line" id="cartLine" hidden>
+    <div class="line__vis"><img data-poster="thumb" alt=""></div>
+    <div><h3>Professor UVC Toothbrush Sanitizer and Sterilizer Holder</h3>
+      <div class="qty"><button type="button" data-step="-1" aria-label="One fewer">&minus;</button><output id="cartQty">0</output><button type="button" data-step="1" aria-label="One more">+</button></div><button class="line__rm" type="button" id="removeBtn">Remove</button></div>
+  </div>
+  <footer id="cartFoot" hidden>
+    <div class="total"><span>Total</span><span id="total"></span></div>
+    <button class="btn btn--ink" type="button" id="checkoutBtn">Checkout</button>
+    <p class="note" id="note" role="status"></p>
+  </footer>
+</aside>

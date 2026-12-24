@@ -1,0 +1,12 @@
+node_modules/
+.next/
+coverage/
+playwright-report/
+test-results/
+.env*
+!.env.example
+graphify-out/
+ui-ux-pro-max-skill-main/
+ui-ux-pro-max-skill-main.zip
+graphify-*.zip
+

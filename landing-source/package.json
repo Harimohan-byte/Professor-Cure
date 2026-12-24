@@ -1,0 +1,4 @@
+{ "name": "professor-3d", "private": true,
+  "scripts": { "build": "python3 build.py", "shots": "python3 -I shoot.py" },
+  "dependencies": { "three": "^0.188.0", "lenis": "^1.3.32" },
+  "devDependencies": { "esbuild": "^0.28.2" } }

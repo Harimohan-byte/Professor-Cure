@@ -1,0 +1,751 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Professor UVC prototype</title>
+<meta name="claude:search" content="Interactive brand-intro prototype for Professor, a wall-mounted five-slot UVC toothbrush sanitizer. A blue ring loads, travels onto the product and a warm backlight lights the wall; five toothbrushes drop out of the unit and act as navigation tabs (About, Shop, Blogs, Proof, Cart). Includes pointer parallax, a UVC demo cycle on the ring, drifting dust in the light and a light-flood page transition. Dark, cinematic product landing page, built entirely in code.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Professor UVC Toothbrush Sanitizer: ring-loader intro, ambient light-up, toothbrush navigation and a UVC demo cycle, built in plain HTML, CSS and JavaScript.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap" rel="stylesheet">
+<style>
+/* Concept: a dark bathroom wall. The product's own two lights are the only light in the room:
+   a cyan-to-indigo ring that breathes, and a warm backlight that grows until it lights the wall.
+   Five brushes hang from the unit and double as the navigation. Light is drawn as luminance,
+   never as decorative colour gradients. Every animation is transform or opacity (compositor only). */
+:root{
+  --night:#06080B; --ivory:#EDE6DA; --ivory-2:rgba(237,230,218,.68); --ivory-3:rgba(237,230,218,.58);
+  --warm:#BFA282; --warm-hi:#E4C5A4; --cyan:#2BD6EE; --indigo:#4425AD;
+  --paper:#ECE6DA; --paper-ink:#14110E; --paper-2:rgba(20,17,14,.64); --rule:rgba(20,17,14,.16);
+  --f-ui:"Jost","Helvetica Neue",Arial,sans-serif; --f-read:"Newsreader",Georgia,serif;
+  --ease:cubic-bezier(.65,0,.2,1); --out:cubic-bezier(.2,.8,.2,1); --spring:cubic-bezier(.34,1.45,.5,1);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--night);color:var(--ivory);font:400 15px/1.55 var(--f-ui);overflow:hidden;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.gutter{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.ghost{background:none;border:0;padding:10px 4px;color:var(--ivory-3);font:500 10.5px/1 var(--f-ui);letter-spacing:.24em;text-transform:uppercase;cursor:pointer;transition:color .3s}
+.ghost:hover{color:var(--ivory)}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+
+/* ---------- stage ---------- */
+.stage{position:relative;height:100%;display:grid;place-items:center;overflow:hidden;container-type:size}
+.wall{position:absolute;inset:0;background:var(--night)}
+.wall-lit{position:absolute;left:50%;top:47%;width:170cqw;aspect-ratio:1.45;translate:-50% -50%;z-index:1;opacity:0;transform:scale(.25);
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .93 0 0 0 0 .87 0 0 0 0 .78 0 0 0 .5 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    radial-gradient(closest-side,rgba(191,162,130,.5),rgba(191,162,130,.16) 48%,rgba(191,162,130,0) 100%);
+  -webkit-mask-image:radial-gradient(closest-side,#000 0,rgba(0,0,0,.45) 52%,transparent 100%);
+  mask-image:radial-gradient(closest-side,#000 0,rgba(0,0,0,.45) 52%,transparent 100%)}
+.vignette{position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,transparent 40%,rgba(3,4,6,.72) 100%)}
+.dust{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;opacity:0;transition:opacity 2.4s}
+
+/* ---------- the unit (everything inside is positioned in unit percentages) ---------- */
+.unit{position:relative;z-index:2;margin-top:-2svh;container-type:inline-size;aspect-ratio:3/2;will-change:transform;
+  width:max(300px,min(92vw,1080px,calc((100svh - 220px)*1.5)))}
+.unit__body{position:absolute;inset:0;filter:brightness(.015)}
+.u-svg{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;overflow:visible}
+.u-tray{z-index:1;filter:drop-shadow(0 1.2cqw 1.6cqw rgba(0,0,0,.5))}
+.u-lid{z-index:3;filter:drop-shadow(0 1.8cqw 2cqw rgba(0,0,0,.55))}
+.brushes{position:absolute;inset:0;z-index:2;pointer-events:none;clip-path:inset(46.25% -12% -14% -12%)}
+.brush{position:absolute;left:calc((var(--cx) - 30) / 12 * 1%);top:43.75%;width:5%;height:52.5%;display:block;text-decoration:none;color:var(--ivory);
+  outline:none;pointer-events:none;-webkit-tap-highlight-color:transparent}
+.brush__drop{position:absolute;inset:0;transform:translateY(-104%);transition:transform 1.15s cubic-bezier(.3,1.3,.5,1) calc(var(--i) * 110ms)}
+.brush__body{position:absolute;inset:0;transform-origin:50% 0;will-change:transform;
+  transition:transform .65s var(--spring),rotate .65s var(--spring);
+  filter:drop-shadow(.9cqw 1.5cqw 1.1cqw rgba(0,0,0,.5))}
+.brush__sway{position:absolute;inset:0;transform-origin:50% 0;animation:sway var(--sw,6s) ease-in-out var(--sd,0s) infinite alternate paused}
+.brush__sway svg{width:100%;height:100%;display:block;overflow:visible}
+@keyframes sway{from{transform:rotate(-.6deg)}to{transform:rotate(.6deg)}}
+.brush__label{position:absolute;left:50%;top:100%;translate:-50% 0;margin-top:1.3cqw;font:500 clamp(9px,1.02cqw,12px)/1 var(--f-ui);letter-spacing:.26em;text-transform:uppercase;
+  white-space:nowrap;color:var(--ivory-3);opacity:0;transition:color .3s,opacity .8s}
+.brush__label::after{content:"";position:absolute;left:0;right:.26em;bottom:-7px;height:1px;background:var(--warm-hi);transform:scaleX(0);transform-origin:left;transition:transform .45s var(--out)}
+.brush:focus-visible .brush__label{outline:2px solid var(--cyan);outline-offset:6px}
+.brush:focus-visible .brush__body,.brush[aria-current="page"] .brush__body{transform:translateY(-8.5%)}
+.brush:focus-visible .brush__label,.brush[aria-current="page"] .brush__label{color:var(--ivory)}
+.brush:focus-visible .brush__label::after{transform:scaleX(1)}
+@media (hover:hover){
+  .brush:hover .brush__body{transform:translateY(-8.5%)}
+  .brush:hover .brush__label{color:var(--ivory)}
+  .brush:hover .brush__label::after{transform:scaleX(1)}
+  .brush:hover + .brush .brush__body{rotate:2.4deg}
+  .brush:has(+ .brush:hover) .brush__body{rotate:-2.4deg}
+}
+.brush.is-picked .brush__body{transform:translateY(-30%)}
+.p-drop .brush__drop{transform:none}
+@container (max-width:560px){
+  .brush__label{writing-mode:vertical-rl;margin-top:1.6cqw;letter-spacing:.2em;font-size:9px}
+  .brush__label::after{display:none}
+}
+
+/* lights: opacity/transform only */
+.haze,.pool,.strip,.rim,.lidglow,.uvglow,.sheen,.sil,.u-print{position:absolute;pointer-events:none;opacity:0}
+.haze{z-index:2;left:50%;top:44%;width:150cqw;aspect-ratio:1.5;translate:-50% -50%;transform:scale(.3);
+  background:radial-gradient(closest-side,rgba(228,197,164,.3),rgba(191,162,130,.1) 52%,transparent 100%)}
+.pool{z-index:4;left:18%;top:-15%;width:64%;height:24%;background:radial-gradient(closest-side,rgba(255,216,164,.3),transparent)}
+.rim{z-index:4;left:5.833%;top:11.25%;width:88.333%;height:35%;border-radius:9.83cqw;
+  box-shadow:0 0 1.5cqw .15cqw rgba(255,228,190,.9),0 0 6.5cqw 1.6cqw rgba(191,162,130,.5)}
+.strip{z-index:4;left:9.2%;top:46.1%;width:81.6%;height:4.4%;
+  background:linear-gradient(to bottom,rgba(255,206,140,.9) 0,rgba(236,160,86,.4) 18%,rgba(236,160,86,0) 100%)}
+.lidglow,.uvglow,.sheen{z-index:4;left:5.833%;top:11.25%;width:88.333%;height:35%;border-radius:9.83cqw}
+.lidglow{background:
+    radial-gradient(ellipse 46% 120% at 24% 56%,rgba(232,160,186,.5),rgba(232,160,186,0) 70%),
+    radial-gradient(ellipse 40% 120% at 68% 50%,rgba(190,166,226,.34),rgba(190,166,226,0) 70%),
+    radial-gradient(circle at 87% 50%,rgba(43,214,238,.2),transparent 38%)}
+.uvglow{background:
+    radial-gradient(ellipse 58% 130% at 36% 58%,rgba(176,96,255,.78),rgba(176,96,255,0) 72%),
+    radial-gradient(ellipse 30% 100% at 80% 50%,rgba(110,120,255,.32),transparent 70%)}
+.sheen{z-index:5;overflow:hidden}
+.sheen::before{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:34%;transform:translateX(-120%) skewX(-18deg);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent)}
+.sil{z-index:5;inset:0;width:100%;height:100%}
+.u-print{z-index:6;inset:0;width:100%;height:100%}
+
+/* ---------- hero copy (fills the empty lower right of the unit) ---------- */
+.hc{position:absolute;z-index:7;left:66%;top:59%;width:31%;pointer-events:none}
+.hc__eyebrow{margin:0 0 1.5cqw;font:500 clamp(8.5px,.95cqw,11px)/1 var(--f-ui);letter-spacing:.26em;text-transform:uppercase;color:var(--warm-hi);opacity:0;transition:opacity 1s .2s}
+.hc__title{margin:0;font:300 clamp(19px,3cqw,42px)/1.06 var(--f-ui);letter-spacing:-.015em}
+.hc__title span{display:block;overflow:hidden;padding-bottom:.1em}
+.hc__title i{display:block;font-style:normal;transform:translateY(112%);transition:transform 1.1s var(--out)}
+.hc__title span:nth-child(2) i{transition-delay:.12s}
+.hc__sub{margin:1.4cqw 0 2.2cqw;font:400 clamp(12px,1.3cqw,15px)/1.5 var(--f-ui);color:var(--ivory-2);opacity:0;transition:opacity 1s .45s}
+.hc__btn{display:inline-block;pointer-events:auto;padding:1.15em 1.9em;border:1px solid rgba(237,230,218,.7);border-radius:2px;color:var(--ivory);text-decoration:none;
+  font:500 11px/1 var(--f-ui);letter-spacing:.24em;text-transform:uppercase;opacity:0;transition:opacity 1s .6s,background .3s,color .3s,border-color .3s}
+.hc__btn:hover{background:var(--ivory);color:var(--night);border-color:var(--ivory)}
+.p-ready .hc__eyebrow,.p-ready .hc__sub,.p-ready .hc__btn{opacity:1}
+.p-ready .hc__title i{transform:none}
+@container (max-width:720px){
+  .hc{left:0;right:0;width:auto;top:calc(100% + 76px);text-align:center}
+  .hc__eyebrow,.hc__sub{display:none}
+  .hc__title{font-size:24px;margin-bottom:20px}
+}
+
+/* ---------- the ring: loader first, then the product's LED ---------- */
+.ring-pos,.ringbtn{position:absolute;left:84%;top:28.75%;width:14.17cqw;aspect-ratio:1;translate:-50% -50%}
+.ring-pos{z-index:8}
+.ringbtn{z-index:9;border:0;border-radius:50%;background:none;cursor:pointer;pointer-events:none}
+.p-ready .ringbtn{pointer-events:auto}
+.ring{position:absolute;inset:0;transform:translate(var(--dx,0px),var(--dy,0px)) scale(var(--k,1));will-change:transform}
+.ring i{position:absolute;display:block;border-radius:50%}
+.ring__bloom{inset:-95%;background:radial-gradient(circle,rgba(74,70,255,.55) 0,rgba(74,70,255,.22) 26%,rgba(74,70,255,0) 60%);opacity:.3}
+.ring__bloom--c{inset:-42%;background:radial-gradient(circle,rgba(43,214,238,.6) 0,rgba(43,214,238,.2) 34%,rgba(43,214,238,0) 64%);opacity:0}
+.ring__band,.ring__track,.ring__fill,.ring__sweep{inset:0;
+  -webkit-mask:radial-gradient(circle closest-side,transparent 80.5%,#000 82%,#000 99%,transparent 100%);
+  mask:radial-gradient(circle closest-side,transparent 80.5%,#000 82%,#000 99%,transparent 100%)}
+.ring__track{background:var(--indigo);opacity:.4}
+.ring__fill{background:conic-gradient(from 0deg,var(--cyan) calc(var(--p,0) * 360deg),transparent 0)}
+.ring__band{opacity:0}
+.ring__band--indigo{background:var(--indigo)}
+.ring__band--cyan{background:var(--cyan)}
+.ring__sweep{opacity:0;background:conic-gradient(from 0deg,rgba(255,255,255,0) 0 60%,rgba(255,255,255,.95) 100%);transition:opacity .4s}
+.ring__core{inset:18%;background:#080A10;box-shadow:inset 0 0 0 1px rgba(43,214,238,.22),inset 0 .5cqw 1cqw rgba(0,0,0,.8)}
+.ring__pin{inset:47.2%;border:1px solid rgba(200,235,255,.6);background:#05070B}
+.ring__pulse{inset:0;border:2px solid var(--cyan);opacity:0}
+.ring.is-live .ring__fill{opacity:0;transition:opacity .4s}
+.ring.is-live .ring__band{opacity:1}
+.ring.is-live .ring__band--indigo{animation:b-ind 6.4s ease-in-out infinite}
+.ring.is-live .ring__band--cyan{animation:b-cyan 6.4s ease-in-out infinite}
+.ring.is-live .ring__bloom{animation:b-bloom 6.4s ease-in-out infinite}
+.ring.is-live .ring__bloom--c{animation:b-bloomc 6.4s ease-in-out infinite}
+.ring.pulse .ring__pulse{animation:pulse .7s var(--out)}
+.is-uvc .ring__sweep{opacity:1;animation:spin 1.15s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes b-ind{0%,100%{opacity:.55}50%{opacity:1}}
+@keyframes b-cyan{0%{opacity:.06}7%{opacity:.5}50%{opacity:1}88%{opacity:.4}100%{opacity:.06}}
+@keyframes b-bloom{0%,100%{opacity:.3}50%{opacity:.95}}
+@keyframes b-bloomc{0%{opacity:0}7%{opacity:.3}50%{opacity:.85}88%{opacity:.25}100%{opacity:0}}
+@keyframes pulse{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.9);opacity:0}}
+
+/* ---------- phases (added cumulatively by script) ---------- */
+.p-travel .ring{transform:translate(0,0) scale(1);transition:transform 1.1s var(--ease)}
+.p-rim .unit__body{filter:brightness(.12);transition:filter 1s}
+.p-warm .wall-lit{opacity:.7;transform:scale(.62);transition:opacity 1.4s,transform 2.2s var(--out)}
+.p-warm .rim,.p-warm .strip{opacity:1;transition:opacity 1.2s}
+.p-warm .haze{opacity:.7;transform:scale(.62);transition:opacity 1.4s,transform 2.2s var(--out)}
+.p-lit .unit__body{filter:brightness(1);transition:filter 1.8s var(--ease)}
+.p-lit .wall-lit{opacity:1;transform:scale(1)}
+.p-lit .haze{opacity:1;transform:scale(1)}
+.p-lit .pool,.p-lit .lidglow,.p-lit .sil,.p-lit .u-print{opacity:1;transition:opacity 1.5s .15s}
+.p-lit .sil{opacity:.9}
+.p-lit .dust{opacity:1}
+.p-ready .unit__body{filter:none;transition:none}
+.p-ready .brush{pointer-events:auto}
+.p-ready .brush__sway{animation-play-state:running}
+.p-ready .brush__label{opacity:1;transition-delay:calc(var(--i) * 90ms),calc(var(--i) * 90ms)}
+.is-sheen .sheen{opacity:1}
+.is-sheen .sheen::before{animation:sheen 1.5s var(--ease) both}
+@keyframes sheen{to{transform:translateX(330%) skewX(-18deg)}}
+.is-uvc .uvglow{animation:uvp 1.5s ease-in-out infinite alternate}
+.is-uvc .lidglow{opacity:.5;transition:opacity .6s}
+.is-uvc .sil{opacity:1}
+@keyframes uvp{from{opacity:.22}to{opacity:.85}}
+.skip *,.skip{transition-duration:0s!important;transition-delay:0s!important}
+
+/* ---------- chrome ---------- */
+.bar,.foot{position:absolute;left:0;right:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.bar{top:0;padding-block:24px}
+.foot{bottom:0;padding-block:20px;align-items:flex-end}
+.bar__logo{width:132px;height:auto;display:block;color:var(--ivory);opacity:0;transition:opacity 1s}
+.foot>*{opacity:0;transition:opacity 1s .25s}
+.p-ready .bar__logo,.p-ready .foot>*{opacity:1}
+.foot__tag{margin:0;font:400 11px/1.7 var(--f-ui);letter-spacing:.18em;text-transform:uppercase;color:var(--ivory-3)}
+.foot__hint{margin:0;font:400 12px/1.4 var(--f-ui);color:var(--ivory-3);text-align:center;flex:1}
+.when-touch,.when-uvc{display:none}
+@media (hover:none){.when-hover{display:none}.when-touch{display:inline}}
+.is-uvc .when-hover,.is-uvc .when-touch{display:none}
+.is-uvc .when-uvc{display:inline;color:var(--warm-hi)}
+#skipBtn{position:absolute;right:max(16px,env(safe-area-inset-right,0px));top:20px;opacity:0;pointer-events:none}
+.is-intro #skipBtn{animation:fadein .5s .9s forwards;pointer-events:auto}
+@keyframes fadein{to{opacity:1}}
+@media (max-width:640px){.foot__tag{display:none}.foot{justify-content:space-between}}
+
+/* ---------- section panels (the "lights on" side of the site) ---------- */
+.flood-wrap{position:fixed;inset:0;z-index:30;overflow:hidden;pointer-events:none;contain:paint}
+.flood{position:absolute;left:var(--fx,50%);top:var(--fy,50%);width:200px;height:200px;margin:-100px 0 0 -100px;border-radius:50%;pointer-events:none;opacity:0;transform:scale(0);
+  background:radial-gradient(closest-side,var(--paper) 0,var(--paper) 66%,rgba(236,230,218,0) 100%)}
+.panel{position:fixed;inset:0;z-index:20;background:var(--paper);color:var(--paper-ink);overflow-y:auto;overscroll-behavior:contain;visibility:hidden;opacity:0}
+.panel.is-open{visibility:visible;opacity:1}
+.panel :focus-visible{outline-color:var(--indigo)}
+.panel__top{display:flex;align-items:center;justify-content:space-between;padding-block:22px;max-width:1240px;margin:0 auto}
+.panel__logo{width:132px;display:block;color:var(--paper-ink)}
+.back{display:inline-flex;align-items:center;gap:12px;border:0;background:none;padding:10px 0;color:var(--paper-ink);font:500 11px/1 var(--f-ui);letter-spacing:.24em;text-transform:uppercase;cursor:pointer;text-decoration:none}
+.back svg{width:26px;height:10px;transition:transform .3s var(--out)}
+.back:hover svg{transform:translateX(-4px)}
+.sec{max-width:1240px;margin:0 auto;padding-block:clamp(28px,6vw,80px) clamp(48px,8vw,110px)}
+.panel.is-open .sec:not([hidden])>*{animation:rise .95s var(--out) both}
+.panel.is-open .sec:not([hidden])>:nth-child(1){animation-delay:.3s}
+.panel.is-open .sec:not([hidden])>:nth-child(2){animation-delay:.38s}
+.panel.is-open .sec:not([hidden])>:nth-child(3){animation-delay:.48s}
+.panel.is-open .sec:not([hidden])>:nth-child(4){animation-delay:.58s}
+.panel.is-open .sec:not([hidden])>:nth-child(5){animation-delay:.68s}
+@keyframes rise{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+.eyebrow{margin:0 0 18px;font:500 11px/1 var(--f-ui);letter-spacing:.26em;text-transform:uppercase;color:var(--paper-2)}
+.sec h2{margin:0 0 clamp(28px,4vw,56px);max-width:16ch;font:300 clamp(36px,6vw,84px)/1.02 var(--f-ui);letter-spacing:-.02em;text-wrap:balance;outline:none}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,80px);align-items:start}
+.lede{margin:0;max-width:46ch;font-size:clamp(16px,1.5vw,19px);line-height:1.65;color:var(--paper-2)}
+.spec{margin:0;border-top:1px solid var(--rule)}
+.spec div{display:grid;grid-template-columns:9.5rem minmax(0,1fr);gap:16px;padding:15px 0;border-bottom:1px solid var(--rule)}
+.spec dt{font:500 11px/1.6 var(--f-ui);letter-spacing:.2em;text-transform:uppercase;color:var(--paper-2)}
+.spec dd{margin:0}
+.actions{display:flex;flex-wrap:wrap;gap:14px;margin-top:clamp(32px,4vw,56px)}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:18px 32px;border:1px solid var(--paper-ink);border-radius:2px;background:var(--paper-ink);color:var(--paper);
+  font:500 12px/1 var(--f-ui);letter-spacing:.24em;text-transform:uppercase;text-decoration:none;cursor:pointer;transition:background .3s,color .3s}
+.btn:hover{background:transparent;color:var(--paper-ink)}
+.btn--line{background:transparent;color:var(--paper-ink)}
+.btn--line:hover{background:var(--paper-ink);color:var(--paper)}
+.company{margin-top:clamp(56px,8vw,120px);padding-top:28px;border-top:1px solid var(--paper-ink);display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:26px}
+.company h3{margin:0 0 6px;font:500 11px/1.4 var(--f-ui);letter-spacing:.22em;text-transform:uppercase}
+.company p{margin:0;color:var(--paper-2)}
+.todo{color:rgba(20,17,14,.46);font-style:italic}
+.shop{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:clamp(18px,2.4vw,32px)}
+.card{display:flex;flex-direction:column;gap:14px;min-width:0}
+.card__vis{position:relative;aspect-ratio:4/3;border-radius:2px;background:#07090C;overflow:hidden;display:grid;place-items:center}
+.card__vis::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 38%,rgba(191,162,130,.4),transparent 62%)}
+.card__vis svg{position:relative;width:92%;height:auto;display:block}
+.card__vis--empty{background:rgba(20,17,14,.06);color:var(--paper-2);font:500 11px/1 var(--f-ui);letter-spacing:.24em;text-transform:uppercase}
+.card__vis--empty::before{display:none}
+.card h3{margin:0;font:400 19px/1.3 var(--f-ui)}
+.card p{margin:0;color:var(--paper-2)}
+.price{font:500 14px/1 var(--f-ui);letter-spacing:.06em}
+.posts{list-style:none;margin:0;padding:0;border-top:1px solid var(--paper-ink)}
+.posts li{display:grid;grid-template-columns:6rem minmax(0,1fr);gap:20px;padding:26px 0;border-bottom:1px solid var(--rule)}
+.tag{font:500 10.5px/1.8 var(--f-ui);letter-spacing:.22em;text-transform:uppercase;color:var(--paper-2)}
+.posts h3{margin:0 0 6px;font:400 clamp(22px,2.6vw,32px)/1.22 var(--f-read);letter-spacing:-.005em;text-wrap:balance}
+.posts p{margin:0;color:var(--paper-2)}
+.proof{list-style:none;margin:0;padding:0;border-top:1px solid var(--paper-ink);max-width:760px}
+.proof li{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;padding:22px 0;border-bottom:1px solid var(--rule)}
+@media (max-width:760px){
+  .cols{grid-template-columns:minmax(0,1fr)}
+  .spec div{grid-template-columns:minmax(0,1fr);gap:2px}
+  .posts li{grid-template-columns:minmax(0,1fr);gap:6px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important}
+  .ring.is-live .ring__band--cyan{opacity:.9}
+  .brush__sway{animation:none}
+}
+</style>
+<noscript><style>
+.unit__body{filter:none!important}.rim,.strip,.pool,.lidglow,.sil,.u-print,.haze,.wall-lit,.bar__logo,.foot>*,.brush__label,.hc__eyebrow,.hc__sub,.hc__btn{opacity:1!important;transform:none!important}
+.brush__drop,.hc__title i{transform:none!important}.brush{pointer-events:auto!important}.ring__band{opacity:1!important}
+</style></noscript>
+
+</head>
+<body>
+
+
+<!-- shared artwork: defined once, drawn many times -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="pc-lidg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6F4FA"/><stop offset=".55" stop-color="#E2DFEA"/><stop offset="1" stop-color="#C4C1CF"/></linearGradient>
+    <radialGradient id="pc-spec" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="pc-under" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A4468" stop-opacity="0"/><stop offset="1" stop-color="#4A4468" stop-opacity=".24"/></linearGradient>
+    <linearGradient id="pc-trayg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B4B2BF"/><stop offset="1" stop-color="#8A8896"/></linearGradient>
+    <linearGradient id="pc-shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>
+    <linearGradient id="pc-bl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC98A" stop-opacity=".42"/><stop offset=".45" stop-color="#FFC98A" stop-opacity="0"/></linearGradient>
+    <linearGradient id="pc-cyl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".3"/><stop offset=".22" stop-color="#000" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".24"/><stop offset=".78" stop-color="#000" stop-opacity=".02"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></linearGradient>
+    <radialGradient id="pc-rb"><stop offset="0" stop-color="#4A46FF" stop-opacity=".55"/><stop offset="1" stop-color="#4A46FF" stop-opacity="0"/></radialGradient>
+    <filter id="pc-frost" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .1 0"/></filter>
+    <clipPath id="pc-lidclip"><rect x="70" y="90" width="1060" height="280" rx="118"/></clipPath>
+    <symbol id="pc-wordmark" viewBox="0 0 191.6 22"><g fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="butt"><path transform="translate(0.0 0)" d="M1.7 20.3V1.7H9.2A5.05 5.05 0 0 1 9.2 11.8H1.7"/><path transform="translate(21.2 0)" d="M1.7 20.3V1.7H9.2A5.05 5.05 0 0 1 9.2 11.8H1.7M7.2 11.8L13.4 20.3"/><circle cx="53.4" cy="11" r="9.3"/><path transform="translate(69.6 0)" d="M1.7 20.3V1.7H12.3M1.7 11H10.6"/><path transform="translate(88.8 0)" d="M1.7 1.7H12.3M1.7 11H12.3M1.7 20.3H12.3"/><path transform="translate(108.0 0)" d="M13 4.6C11.8 2.9 9.9 1.7 7.6 1.7C4.4 1.7 2.1 3.5 2.1 6C2.1 8.5 4.1 9.6 7.8 10.5C11.6 11.4 13.4 12.6 13.4 15.2C13.4 18.1 10.8 20.3 7.6 20.3C5 20.3 2.8 19 1.7 16.6"/><path transform="translate(128.2 0)" d="M13 4.6C11.8 2.9 9.9 1.7 7.6 1.7C4.4 1.7 2.1 3.5 2.1 6C2.1 8.5 4.1 9.6 7.8 10.5C11.6 11.4 13.4 12.6 13.4 15.2C13.4 18.1 10.8 20.3 7.6 20.3C5 20.3 2.8 19 1.7 16.6"/><circle cx="159.4" cy="11" r="9.3"/><path transform="translate(175.6 0)" d="M1.7 20.3V1.7H9.2A5.05 5.05 0 0 1 9.2 11.8H1.7M7.2 11.8L13.4 20.3"/></g></symbol>
+    <symbol id="pc-brush" viewBox="0 0 60 420">
+      <path id="pc-bp" d="M22 0H38V72C38 100 54 118 54 160V292C54 332 46 362 44 392Q43 414 30 414Q17 414 16 392C14 362 6 332 6 292V160C6 118 22 100 22 72Z" style="fill:var(--body,#E7E2D8)"/>
+      <rect x="12" y="170" width="36" height="108" rx="13" style="fill:var(--accent,#86B5A3)"/>
+      <rect x="12" y="170" width="36" height="108" rx="13" fill="url(#pc-cyl)"/>
+      <g style="stroke:rgba(0,0,0,.3);stroke-width:2.2;stroke-linecap:round"><path d="M21 192H39M21 208H39M21 224H39M21 240H39M21 256H39"/></g>
+      <path d="M22 0H38V72C38 100 54 118 54 160V292C54 332 46 362 44 392Q43 414 30 414Q17 414 16 392C14 362 6 332 6 292V160C6 118 22 100 22 72Z" fill="url(#pc-cyl)"/>
+      <path d="M22 0H38V72C38 100 54 118 54 160V292C54 332 46 362 44 392Q43 414 30 414Q17 414 16 392C14 362 6 332 6 292V160C6 118 22 100 22 72Z" fill="url(#pc-bl)"/>
+    </symbol>
+    <g id="pc-tray">
+      <rect x="84" y="300" width="1032" height="152" rx="62" fill="url(#pc-trayg)"/>
+      <rect x="84" y="300" width="1032" height="152" rx="62" fill="none" stroke="#fff" stroke-opacity=".26" stroke-width="2"/>
+      <rect x="104" y="372" width="992" height="34" fill="url(#pc-shade)"/>
+      <rect x="96" y="440" width="1008" height="6" rx="3" fill="#000" fill-opacity=".22"/>
+    </g>
+    <g id="pc-lid">
+      <rect x="70" y="100" width="1060" height="280" rx="118" fill="#8F8C9B"/>
+      <rect x="70" y="90" width="1060" height="280" rx="118" fill="url(#pc-lidg)"/>
+      <g clip-path="url(#pc-lidclip)">
+        <rect x="770" y="90" width="360" height="280" fill="#7F89B4" fill-opacity=".1"/>
+        <rect x="769" y="90" width="1.6" height="280" fill="#fff" fill-opacity=".55"/>
+        <ellipse cx="400" cy="112" rx="420" ry="40" fill="url(#pc-spec)"/>
+        <rect x="70" y="300" width="1060" height="70" fill="url(#pc-under)"/>
+        <rect x="70" y="90" width="1060" height="280" fill="#fff" filter="url(#pc-frost)"/>
+        <rect x="70" y="90" width="1060" height="3" fill="#fff" fill-opacity=".7"/>
+      </g>
+      <rect x="71" y="91" width="1058" height="278" rx="117" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"/>
+    </g>
+  </defs>
+</svg>
+
+<main class="stage" id="stage">
+  <h1 class="sr-only">Professor UVC Toothbrush Sanitizer and Sterilizer Holder</h1>
+  <div class="wall" aria-hidden="true"></div>
+  <div class="wall-lit" id="wallLit" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <div class="unit" id="unit">
+    <div class="unit__body" id="body">
+      <svg class="u-svg u-tray" viewBox="0 0 1200 800" aria-hidden="true"><use href="#pc-tray"/></svg>
+
+      <nav class="brushes" aria-label="Sections">
+        <a class="brush" href="#about" data-name="about" style="--cx:265;--i:0;--sw:6.2s;--sd:-1.3s;--accent:#86B5A3;--body:#E9E4DA" aria-label="About us">
+          <span class="brush__drop"><span class="brush__body"><span class="brush__sway"><svg viewBox="0 0 60 420" aria-hidden="true"><use href="#pc-brush"/></svg></span></span></span><span class="brush__label">About</span></a>
+        <a class="brush" href="#shop" data-name="shop" style="--cx:373;--i:1;--sw:5.4s;--sd:-3.1s;--accent:#B7A1CC;--body:#E9E4DA" aria-label="Shop">
+          <span class="brush__drop"><span class="brush__body"><span class="brush__sway"><svg viewBox="0 0 60 420" aria-hidden="true"><use href="#pc-brush"/></svg></span></span></span><span class="brush__label">Shop</span></a>
+        <a class="brush" href="#blogs" data-name="blogs" style="--cx:481;--i:2;--sw:6.8s;--sd:-.4s;--accent:#C4432F;--body:#E9E4DA" aria-label="Blogs">
+          <span class="brush__drop"><span class="brush__body"><span class="brush__sway"><svg viewBox="0 0 60 420" aria-hidden="true"><use href="#pc-brush"/></svg></span></span></span><span class="brush__label">Blogs</span></a>
+        <a class="brush" href="#proof" data-name="proof" style="--cx:589;--i:3;--sw:5.9s;--sd:-2.2s;--accent:#D9899F;--body:#E9E4DA" aria-label="Proof and certificates">
+          <span class="brush__drop"><span class="brush__body"><span class="brush__sway"><svg viewBox="0 0 60 420" aria-hidden="true"><use href="#pc-brush"/></svg></span></span></span><span class="brush__label">Proof</span></a>
+        <a class="brush" href="#cart" data-name="cart" style="--cx:697;--i:4;--sw:6.5s;--sd:-4.6s;--accent:#3A3F48;--body:#DDD8CE" aria-label="Cart">
+          <span class="brush__drop"><span class="brush__body"><span class="brush__sway"><svg viewBox="0 0 60 420" aria-hidden="true"><use href="#pc-brush"/></svg></span></span></span><span class="brush__label" data-cartlabel>Cart</span></a>
+      </nav>
+
+      <svg class="u-svg u-lid" viewBox="0 0 1200 800" aria-hidden="true"><use href="#pc-lid"/></svg>
+    </div>
+
+    <div class="haze" id="haze" aria-hidden="true"></div>
+    <div class="pool" aria-hidden="true"></div>
+    <div class="rim" aria-hidden="true"></div>
+    <div class="strip" aria-hidden="true"></div>
+    <div class="lidglow" aria-hidden="true"></div>
+    <div class="uvglow" aria-hidden="true"></div>
+    <svg class="sil" viewBox="0 0 1200 800" aria-hidden="true"><g fill="#58266F" fill-opacity=".2"><path d="M246 338V240C246 206 254 186 265 186C276 186 284 206 284 240V338Z"/><path d="M354 338V240C354 206 362 186 373 186C384 186 392 206 392 240V338Z"/><path d="M462 338V240C462 206 470 186 481 186C492 186 500 206 500 240V338Z"/><path d="M570 338V240C570 206 578 186 589 186C600 186 608 206 608 240V338Z"/><path d="M678 338V240C678 206 686 186 697 186C708 186 716 206 716 240V338Z"/></g></svg>
+    <div class="sheen" aria-hidden="true"></div>
+    <svg class="u-print" viewBox="0 0 1200 800" aria-hidden="true">
+      <use href="#pc-wordmark" x="145" y="219" width="191.6" height="22" style="color:#26394A"/>
+      <text x="341" y="223" font-family="Jost,Arial,sans-serif" font-size="6.5" font-weight="500" fill="#26394A">TM</text>
+    </svg>
+
+    <div class="hc">
+      <p class="hc__eyebrow">Professor UVC Sanitizer</p>
+      <h2 class="hc__title"><span><i>Clean between</i></span><span><i>every use.</i></span></h2>
+      <p class="hc__sub">A wall-mounted holder for five brushes.</p>
+      <a class="hc__btn" href="#cart" data-buy>Buy Now</a>
+    </div>
+
+    <div class="ring-pos" id="ringPos" aria-hidden="true">
+      <div class="ring" id="ring">
+        <i class="ring__bloom"></i><i class="ring__bloom ring__bloom--c"></i>
+        <i class="ring__band ring__band--indigo"></i><i class="ring__band ring__band--cyan"></i>
+        <i class="ring__track"></i><i class="ring__fill"></i><i class="ring__sweep"></i>
+        <i class="ring__core"></i><i class="ring__pin"></i><i class="ring__pulse"></i>
+      </div>
+    </div>
+    <button class="ringbtn" id="ringBtn" type="button" aria-label="Run a UVC demo cycle"></button>
+  </div>
+
+  <canvas class="dust" id="dust" aria-hidden="true"></canvas>
+
+  <header class="bar gutter">
+    <svg class="bar__logo" viewBox="0 0 191.6 22" role="img" aria-label="Professor"><use href="#pc-wordmark"/></svg>
+    <button class="ghost" id="skipBtn" type="button">Skip intro</button>
+  </header>
+  <footer class="foot gutter">
+    <p class="foot__tag">UVC toothbrush sanitizer<br>Five slots · Wall mounted</p>
+    <p class="foot__hint"><span class="when-hover">Hover a brush to raise it. Select it to open. Click the ring for a UVC cycle.</span><span class="when-touch">Tap a brush to open it. Tap the ring for a UVC cycle.</span><span class="when-uvc">UVC cycle running</span></p>
+    <button class="ghost" id="replayBtn" type="button">Replay intro</button>
+  </footer>
+</main>
+
+<div class="flood-wrap" aria-hidden="true"><div class="flood" id="flood"></div></div>
+
+<!-- section panels -->
+<div class="panel" id="panel" role="dialog" aria-modal="true" aria-label="Section" aria-hidden="true">
+  <div class="panel__top gutter">
+    <svg class="panel__logo" viewBox="0 0 191.6 22" role="img" aria-label="Professor"><use href="#pc-wordmark"/></svg>
+    <a class="back" href="#" id="backBtn"><svg viewBox="0 0 26 10" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M26 5H1M5 1L1 5l4 4"/></svg>Back to the unit</a>
+  </div>
+
+  <section class="sec gutter" data-route="about" hidden>
+    <p class="eyebrow">About Professor</p>
+    <h2 tabindex="-1">A wall-mounted UVC holder for five brushes.</h2>
+    <div class="cols">
+      <p class="lede">Professor Cure designs hygiene hardware for the bathroom. The Professor UVC Toothbrush Sanitizer and Sterilizer Holder keeps five brushes on the wall, closes over them, and runs a UVC cycle between uses.</p>
+      <dl class="spec">
+        <div><dt>Capacity</dt><dd>5 brush slots</dd></div>
+        <div><dt>Light</dt><dd>UVC chamber, with a status ring</dd></div>
+        <div><dt>Power</dt><dd>4000 mAh, rechargeable</dd></div>
+        <div><dt>Mounting</dt><dd>Wall mounted</dd></div>
+        <div><dt>Testing</dt><dd>Eurofins tested. CE approved. Reports under Proof.</dd></div>
+      </dl>
+    </div>
+    <div class="actions"><a class="btn" href="#cart" data-buy>Buy Now</a><a class="btn btn--line" href="#proof">See the proof</a></div>
+    <div class="company">
+      <div><h3>Company</h3><p>Professor Cure Pvt. Ltd.</p></div>
+      <div><h3>Registered office</h3><p class="todo">Add address before launch</p></div>
+      <div><h3>CIN and GSTIN</h3><p class="todo">Add before launch</p></div>
+      <div><h3>Grievance officer and support</h3><p class="todo">Add name and email before launch</p></div>
+    </div>
+  </section>
+
+  <section class="sec gutter" data-route="shop" hidden>
+    <p class="eyebrow">Shop</p>
+    <h2 tabindex="-1">The range.</h2>
+    <div class="shop">
+      <article class="card">
+        <div class="card__vis">
+          <svg viewBox="40 60 1120 760" role="img" aria-label="Professor UVC sanitizer with five brushes">
+            <use href="#pc-tray"/>
+            <use href="#pc-brush" x="235" y="350" width="60" height="420" style="--accent:#86B5A3"/>
+            <use href="#pc-brush" x="343" y="350" width="60" height="420" style="--accent:#B7A1CC"/>
+            <use href="#pc-brush" x="451" y="350" width="60" height="420" style="--accent:#C4432F"/>
+            <use href="#pc-brush" x="559" y="350" width="60" height="420" style="--accent:#D9899F"/>
+            <use href="#pc-brush" x="667" y="350" width="60" height="420" style="--accent:#3A3F48;--body:#DDD8CE"/>
+            <use href="#pc-lid"/>
+            <use href="#pc-wordmark" x="145" y="219" width="191.6" height="22" style="color:#26394A"/>
+            <circle cx="1008" cy="230" r="190" fill="url(#pc-rb)"/>
+            <circle cx="1008" cy="230" r="77" fill="none" stroke="#4425AD" stroke-width="15"/>
+            <circle cx="1008" cy="230" r="77" fill="none" stroke="#2BD6EE" stroke-opacity=".8" stroke-width="15"/>
+            <circle cx="1008" cy="230" r="62" fill="#080A10"/>
+          </svg>
+        </div>
+        <h3>Professor UVC Toothbrush Sanitizer and Sterilizer Holder</h3>
+        <p>4000 mAh rechargeable. Wall mounted. Five slots.</p>
+        <p class="price todo">Price: set before launch</p>
+        <div><a class="btn" href="#cart" data-buy>Buy Now</a></div>
+      </article>
+      <article class="card"><div class="card__vis card__vis--empty">Second product</div><h3>To be announced</h3><p>This slot holds your next product.</p></article>
+      <article class="card"><div class="card__vis card__vis--empty">Third product</div><h3>To be announced</h3><p>This slot holds your next product.</p></article>
+    </div>
+  </section>
+
+  <section class="sec gutter" data-route="blogs" hidden>
+    <p class="eyebrow">Blogs</p>
+    <h2 tabindex="-1">Notes on clean air and clean habits.</h2>
+    <ul class="posts">
+      <li><span class="tag">Draft</span><div><h3>What UVC light does, and what it does not</h3><p>Planned topic. Needs a named reviewer and cited sources before publishing.</p></div></li>
+      <li><span class="tag">Draft</span><div><h3>Humidity, bathrooms and the brush you leave out</h3><p>Planned topic. Needs a named reviewer and cited sources before publishing.</p></div></li>
+      <li><span class="tag">Draft</span><div><h3>Dust, indoor air and everyday hygiene</h3><p>Planned topic. Needs a named reviewer and cited sources before publishing.</p></div></li>
+    </ul>
+  </section>
+
+  <section class="sec gutter" data-route="proof" hidden>
+    <p class="eyebrow">Proof</p>
+    <h2 tabindex="-1">Every claim, with its paper.</h2>
+    <ul class="proof">
+      <li><span>Eurofins test report</span><span class="todo">Attach PDF, with organisms and method</span></li>
+      <li><span>CE certificate</span><span class="todo">Attach PDF</span></li>
+    </ul>
+  </section>
+
+  <section class="sec gutter" data-route="cart" hidden>
+    <p class="eyebrow">Cart</p>
+    <h2 tabindex="-1">Your cart.</h2>
+    <p class="lede" id="cartEmpty">Your cart is empty.</p>
+    <div id="cartLine" hidden>
+      <ul class="proof"><li><span>Professor UVC Toothbrush Sanitizer and Sterilizer Holder × 1</span><span class="todo">Price: set before launch</span></li></ul>
+      <p class="lede" style="margin-top:20px">Checkout connects to Razorpay here. The server computes the price and verifies the payment signature.</p>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  const root = document.documentElement;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const stage = $('#stage'), unit = $('#unit'), ring = $('#ring'), ringPos = $('#ringPos'), panel = $('#panel');
+  const wallLit = $('#wallLit'), haze = $('#haze'), flood = $('#flood'), cv = $('#dust');
+  const ROUTES = ['about', 'shop', 'blogs', 'proof', 'cart'];
+  const PH = ['p-travel', 'p-rim', 'p-warm', 'p-lit', 'p-drop', 'p-ready'];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const canHover = matchMedia('(hover: hover)').matches;
+  const store = {
+    get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
+  };
+  let timers = [], raf = 0, qty = 0, lastTrigger = null, lastClick = null, ftimers = [];
+  const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+  const ft = (fn, ms) => ftimers.push(setTimeout(fn, ms));
+  const unskip = () => requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('skip')));
+
+  /* ---------- intro ---------- */
+  function settle() {
+    timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(raf);
+    root.classList.add('skip');
+    ring.classList.add('is-live');
+    ring.style.setProperty('--p', 1);
+    PH.forEach(c => root.classList.add(c));
+    root.classList.remove('is-intro');
+    store.set('pc-intro', '1');
+    syncLoop();
+    unskip();
+  }
+
+  function prepareFlip() {
+    ring.style.setProperty('--dx', '0px'); ring.style.setProperty('--dy', '0px'); ring.style.setProperty('--k', '1');
+    const r = ringPos.getBoundingClientRect(), s = stage.getBoundingClientRect();
+    const dx = s.left + s.width / 2 - (r.left + r.width / 2);
+    const dy = s.top + s.height / 2 - (r.top + r.height / 2);
+    const k = Math.max(1.7, Math.min(2.6, 110 / r.width));
+    ring.style.setProperty('--dx', dx.toFixed(1) + 'px');
+    ring.style.setProperty('--dy', dy.toFixed(1) + 'px');
+    ring.style.setProperty('--k', k.toFixed(2));
+  }
+
+  function runIntro() {
+    timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(raf);
+    root.classList.add('skip', 'is-intro');
+    PH.forEach(c => root.classList.remove(c));
+    root.classList.remove('is-uvc', 'is-sheen');
+    ring.classList.remove('is-live', 'pulse');
+    ring.style.setProperty('--p', 0);
+    unit.style.transform = ''; wallLit.style.translate = ''; haze.style.translate = '';
+    syncLoop();
+    prepareFlip();
+    void root.offsetWidth;
+    unskip();
+
+    /* The ring fills with real loading progress: DOM, window load and web fonts,
+       eased, with a floor so it never flashes past and a cap so it never hangs. */
+    const t0 = performance.now(), MIN = 1250, MAX = 3600;
+    const tasks = { dom: document.readyState !== 'loading', load: document.readyState === 'complete', fonts: false };
+    if (!tasks.dom) document.addEventListener('DOMContentLoaded', () => tasks.dom = true, { once: true });
+    if (!tasks.load) addEventListener('load', () => tasks.load = true, { once: true });
+    Promise.race([
+      (document.fonts && document.fonts.ready) || Promise.resolve(),
+      new Promise(res => setTimeout(res, 1600))
+    ]).then(() => tasks.fonts = true);
+
+    let p = 0;
+    const tick = now => {
+      const el = now - t0, done = Object.values(tasks).filter(Boolean).length / 3;
+      const goal = Math.min(done, Math.min(1, el / MIN));
+      p += (goal - p) * 0.14;
+      ring.style.setProperty('--p', p.toFixed(4));
+      if ((done === 1 && el >= MIN && p > 0.995) || el > MAX) { sequence(); return; }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+  }
+
+  function pulseRing() { ring.classList.remove('pulse'); void ring.offsetWidth; ring.classList.add('pulse'); }
+
+  function sequence() {
+    ring.style.setProperty('--p', 1);
+    ring.classList.add('is-live');
+    later(() => root.classList.add('p-travel'), 200);
+    later(pulseRing, 1350);                                   /* the ring snaps onto the product */
+    later(() => root.classList.add('p-rim'), 650);
+    later(() => root.classList.add('p-warm'), 1050);
+    later(() => root.classList.add('p-lit'), 1550);
+    later(() => { root.classList.add('is-sheen'); }, 1750);
+    later(() => root.classList.remove('is-sheen'), 3400);
+    later(() => root.classList.add('p-drop'), 2150);
+    later(() => { root.classList.add('p-ready'); root.classList.remove('is-intro'); store.set('pc-intro', '1'); syncLoop(); }, 3100);
+    later(runUVC, 4400);                                       /* one demonstration cycle */
+  }
+
+  document.addEventListener('pointerdown', () => { if (root.classList.contains('is-intro')) settle(); });
+  document.addEventListener('keydown', e => {
+    if (root.classList.contains('is-intro') && ['Escape', 'Enter', ' '].includes(e.key)) { e.preventDefault(); settle(); }
+  });
+  $('#replayBtn').addEventListener('click', () => { location.hash = ''; setTimeout(runIntro, 30); });
+
+  /* ---------- UVC demonstration cycle (visual only) ---------- */
+  let uvcTimer = 0;
+  function runUVC() {
+    if (!root.classList.contains('p-ready') || root.classList.contains('is-uvc') || panel.classList.contains('is-open')) return;
+    root.classList.add('is-uvc', 'is-sheen');
+    setTimeout(() => root.classList.remove('is-sheen'), 1700);
+    clearTimeout(uvcTimer);
+    uvcTimer = setTimeout(() => root.classList.remove('is-uvc'), 4400);
+  }
+  $('#ringBtn').addEventListener('click', runUVC);
+
+  /* ---------- live loop: pointer parallax + drifting dust (only while the scene is visible) ---------- */
+  let active = false, last = 0, px = 0, py = 0, tx = 0, ty = 0, uv = 0, W = 0, H = 0, dpr = 1, motes = [], light = { x: 0, y: 0, r: 1, ur: 1 };
+  const cx = cv.getContext('2d');
+  function measure() {
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const u = unit.getBoundingClientRect(), s = stage.getBoundingClientRect();
+    light = { x: u.left - s.left + u.width / 2, y: u.top - s.top + u.height * 0.32, r: u.width * 0.8, ur: u.width * 0.62 };
+    const n = Math.max(18, Math.min(56, Math.round(W * H / 24000)));
+    motes = Array.from({ length: n }, () => ({
+      x: Math.random() * W, y: Math.random() * H, r: 0.5 + Math.random() * 1.2,
+      vx: (Math.random() - .5) * .12, vy: -(0.03 + Math.random() * .1), ph: Math.random() * 6.28, a: .35 + Math.random() * .65
+    }));
+  }
+  function frame(now) {
+    if (!active) return;
+    const dt = Math.min(48, now - last) / 16.7; last = now;
+    if (canHover) {
+      px += (tx - px) * .06; py += (ty - py) * .06;
+      unit.style.transform = `perspective(1600px) rotateY(${(px * 1.6).toFixed(3)}deg) rotateX(${(-py * 1.1).toFixed(3)}deg) translate3d(${(-px * 6).toFixed(2)}px,${(-py * 4).toFixed(2)}px,0)`;
+      wallLit.style.translate = `calc(-50% + ${(-px * 16).toFixed(2)}px) calc(-50% + ${(-py * 10).toFixed(2)}px)`;
+      haze.style.translate = `calc(-50% + ${(px * 10).toFixed(2)}px) calc(-50% + ${(py * 6).toFixed(2)}px)`;
+    }
+    uv += ((root.classList.contains('is-uvc') ? 1 : 0) - uv) * .035;
+    cx.clearRect(0, 0, W, H);
+    for (const m of motes) {
+      m.x += (m.vx + Math.sin(now * .0004 + m.ph) * .09) * dt;
+      m.y += m.vy * dt;
+      if (m.y < -4) { m.y = H + 4; m.x = Math.random() * W; }
+      if (m.x < -4) m.x = W + 4; else if (m.x > W + 4) m.x = -4;
+      const dx = m.x - light.x, dy = m.y - light.y, d2 = dx * dx + dy * dy;
+      let a = m.a * (.1 + .9 * Math.exp(-d2 / (light.r * light.r)));
+      if (uv > .01 && d2 < light.ur * light.ur) a *= 1 - .9 * uv;     /* motes near the unit thin out during a cycle */
+      if (a < .012) continue;
+      cx.fillStyle = 'rgba(255,228,190,' + a.toFixed(3) + ')';
+      cx.beginPath(); cx.arc(m.x, m.y, m.r, 0, 6.2832); cx.fill();
+    }
+    requestAnimationFrame(frame);
+  }
+  function syncLoop() {
+    const want = root.classList.contains('p-ready') && !panel.classList.contains('is-open') && !document.hidden && !reduce;
+    if (want && !active) { measure(); active = true; last = performance.now(); requestAnimationFrame(frame); }
+    else if (!want) active = false;
+  }
+  addEventListener('pointermove', e => {
+    if (e.pointerType === 'touch') return;
+    tx = (e.clientX / innerWidth - .5) * 2; ty = (e.clientY / innerHeight - .5) * 2;
+  }, { passive: true });
+  document.addEventListener('visibilitychange', syncLoop);
+  let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (active) measure(); }, 150); });
+
+  /* ---------- light-flood page transition ---------- */
+  const EASE = 'cubic-bezier(.65,0,.2,1)';
+  function floodGeom(p) {
+    const R = Math.hypot(Math.max(p.x, innerWidth - p.x), Math.max(p.y, innerHeight - p.y));
+    flood.style.setProperty('--fx', p.x + 'px'); flood.style.setProperty('--fy', p.y + 'px');
+    return (R * 2) / (200 * .66) * 1.08;
+  }
+  const clearFlood = () => { ftimers.forEach(clearTimeout); ftimers = []; flood.getAnimations().forEach(a => a.cancel()); };
+  function floodOpen(p, name) {
+    const s = floodGeom(p);
+    const a = flood.animate([{ transform: 'scale(0)', opacity: 1 }, { transform: `scale(${s})`, opacity: 1 }], { duration: 820, easing: EASE, fill: 'forwards' });
+    ft(() => openPanel(name), 600);
+    a.onfinish = () => {
+      const b = flood.animate([{ transform: `scale(${s})`, opacity: 1 }, { transform: `scale(${s})`, opacity: 0 }], { duration: 560, fill: 'forwards' });
+      b.onfinish = () => flood.getAnimations().forEach(x => x.cancel());
+    };
+  }
+  function floodClose(p) {
+    const s = floodGeom(p);
+    const a = flood.animate([{ transform: `scale(${s})`, opacity: 0 }, { transform: `scale(${s})`, opacity: 1 }], { duration: 320, fill: 'forwards' });
+    a.onfinish = () => {
+      closePanel();
+      const b = flood.animate([{ transform: `scale(${s})`, opacity: 1 }, { transform: 'scale(0)', opacity: 1 }], { duration: 880, easing: EASE, fill: 'forwards' });
+      b.onfinish = () => flood.getAnimations().forEach(x => x.cancel());
+    };
+  }
+
+  /* ---------- routing: the five brushes open five sections ---------- */
+  const sections = $$('[data-route]', panel);
+  function setCartUI() {
+    $('#cartEmpty').hidden = qty > 0; $('#cartLine').hidden = qty === 0;
+    $('[data-cartlabel]').textContent = qty ? 'Cart ' + qty : 'Cart';
+  }
+  function showSection(name) {
+    sections.forEach(s => s.hidden = s.dataset.route !== name);
+    $$('.brush').forEach(b => { if (b.dataset.name === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    panel.scrollTop = 0;
+    const h = $('[data-route="' + name + '"] h2', panel); if (h) h.focus({ preventScroll: true });
+  }
+  function openPanel(name) {
+    showSection(name);
+    panel.classList.add('is-open'); panel.setAttribute('aria-hidden', 'false'); stage.inert = true;
+    syncLoop();
+  }
+  function closePanel() {
+    if (!panel.classList.contains('is-open')) return;
+    panel.classList.remove('is-open'); panel.setAttribute('aria-hidden', 'true'); stage.inert = false;
+    $$('.brush').forEach(b => { b.classList.remove('is-picked'); b.removeAttribute('aria-current'); });
+    if (lastTrigger) lastTrigger.focus({ preventScroll: true });
+    syncLoop();
+  }
+  function centerOf(el) {
+    const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+  function route() {
+    const name = location.hash.slice(1), want = ROUTES.includes(name) ? name : null;
+    clearFlood();
+    const isOpen = panel.classList.contains('is-open');
+    const instant = reduce || root.classList.contains('skip');
+    if (want) {
+      if (isOpen) { showSection(want); return; }
+      if (instant) { openPanel(want); return; }
+      const p = lastClick || { x: innerWidth / 2, y: innerHeight / 2 }; lastClick = null;
+      floodOpen(p, want);
+    } else {
+      if (!isOpen) return;
+      if (instant) { closePanel(); return; }
+      floodClose(lastTrigger ? centerOf(lastTrigger) : { x: innerWidth / 2, y: innerHeight / 2 });
+    }
+  }
+  addEventListener('hashchange', route);
+  $('#backBtn').addEventListener('click', e => { e.preventDefault(); location.hash = ''; });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && panel.classList.contains('is-open')) location.hash = ''; });
+
+  $$('.brush').forEach(a => a.addEventListener('click', e => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault(); lastTrigger = a; lastClick = centerOf(a);
+    a.classList.add('is-picked'); pulseRing();
+    setTimeout(() => { location.hash = a.dataset.name; }, reduce ? 0 : 460);
+  }));
+  $$('[data-buy]').forEach(b => b.addEventListener('click', () => { qty = 1; setCartUI(); lastClick = centerOf(b); }));
+
+  /* ---------- start ---------- */
+  setCartUI();
+  const startRoute = ROUTES.includes(location.hash.slice(1));
+  if (startRoute || reduce || store.get('pc-intro')) {
+    root.classList.add('skip');
+    settle();
+    if (startRoute) openPanel(location.hash.slice(1));
+  } else {
+    runIntro();
+  }
+})();
+</script>
+
+</body>
+</html>

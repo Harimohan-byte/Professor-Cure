@@ -3,6 +3,8 @@ node_modules/
 coverage/
 playwright-report/
 test-results/
+*.tsbuildinfo
+AGENTS.md
 .env*
 !.env.example
 graphify-out/

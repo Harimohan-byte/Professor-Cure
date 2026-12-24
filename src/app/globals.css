@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+:root {
+  --night: #06080B;
+  --ivory: #EDE6DA;
+  --warm: #BFA282;
+  --warm-hi: #E4C5A4;
+}
+
+@theme inline {
+  --font-sans: Arial, sans-serif;
+  --font-serif: Georgia, serif;
+}
+
+* { box-sizing: border-box; }
+html { background: var(--night); }
+body { margin: 0; }
